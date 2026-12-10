@@ -1795,15 +1795,15 @@ const form = useForm({
           bottom: 20
         }
       },
-      greeting_message: 'Hello {{.FirstName | there}}',
-      introduction_message: 'How can we help?',
-      chat_introduction: 'Ask us anything, or share your feedback.',
+      greeting_message: t('admin.inbox.livechat.default.greetingMessage'),
+      introduction_message: t('admin.inbox.livechat.default.introductionMessage'),
+      chat_introduction: t('admin.inbox.livechat.default.chatIntroduction'),
       show_office_hours_in_chat: false,
       show_office_hours_after_assignment: false,
-      chat_reply_expectation_message: 'We typically reply in 5 minutes.',
+      chat_reply_expectation_message: t('admin.inbox.livechat.default.replyExpectation'),
       notice_banner: {
         enabled: false,
-        text: 'Our response times are slower than usual. We regret the inconvenience caused.'
+        text: t('admin.inbox.livechat.default.noticeBanner')
       },
       features: {
         transcript: props.isNewForm,
@@ -1821,7 +1821,7 @@ const form = useForm({
       blocked_ips: '',
       home_apps: [],
       visitors: {
-        start_conversation_button_text: 'Start conversation',
+        start_conversation_button_text: t('admin.inbox.livechat.default.startConversation'),
         allow_start_conversation: true,
         prevent_multiple_conversations: false,
         prevent_reply_to_closed_conversation: false,
@@ -1829,7 +1829,7 @@ const form = useForm({
         direct_to_conversation: false
       },
       users: {
-        start_conversation_button_text: 'Start conversation',
+        start_conversation_button_text: t('admin.inbox.livechat.default.startConversation'),
         allow_start_conversation: true,
         prevent_multiple_conversations: false,
         prevent_reply_to_closed_conversation: false,

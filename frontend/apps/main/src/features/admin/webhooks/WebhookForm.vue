@@ -21,7 +21,11 @@
         <FormItem>
           <FormLabel>{{ $t('globals.terms.name') }}</FormLabel>
           <FormControl>
-            <Input type="text" placeholder="My Webhook" v-bind="componentField" />
+            <Input
+              type="text"
+              :placeholder="t('admin.webhook.namePlaceholder')"
+              v-bind="componentField"
+            />
           </FormControl>
           <FormMessage />
         </FormItem>
@@ -141,23 +145,23 @@ const webhookEvents = ref([
     events: [
       {
         value: 'conversation.created',
-        label: 'Conversation created'
+        label: t('admin.webhook.event.conversationCreated')
       },
       {
         value: 'conversation.status_changed',
-        label: 'Conversation status changed'
+        label: t('admin.webhook.event.conversationStatusChanged')
       },
       {
         value: 'conversation.tags_changed',
-        label: 'Conversation tags changed'
+        label: t('admin.webhook.event.conversationTagsChanged')
       },
       {
         value: 'conversation.assigned',
-        label: 'Conversation assigned'
+        label: t('admin.webhook.event.conversationAssigned')
       },
       {
         value: 'conversation.unassigned',
-        label: 'Conversation unassigned'
+        label: t('admin.webhook.event.conversationUnassigned')
       }
     ]
   },
@@ -166,11 +170,11 @@ const webhookEvents = ref([
     events: [
       {
         value: 'message.created',
-        label: 'Message created'
+        label: t('admin.webhook.event.messageCreated')
       },
       {
         value: 'message.updated',
-        label: 'Message updated'
+        label: t('admin.webhook.event.messageUpdated')
       }
     ]
   }

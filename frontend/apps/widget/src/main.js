@@ -5,6 +5,8 @@ import App from './App.vue'
 import api from './api/index.js'
 import { resolveLanguage } from './utils/language.js'
 import '@shared-ui/assets/styles/main.scss'
+import { applyDateLocale } from '@shared-ui/utils/dateLocale.js'
+import { setRelativeTimeLabels } from '@shared-ui/utils/datetime.js'
 
 async function initWidget () {
     try {
@@ -45,6 +47,8 @@ async function initWidget () {
         }
 
         const i18n = createI18n(i18nConfig)
+        setRelativeTimeLabels(i18n.global.t)
+        await applyDateLocale(lang)
         const app = createApp(App)
         const pinia = createPinia()
 

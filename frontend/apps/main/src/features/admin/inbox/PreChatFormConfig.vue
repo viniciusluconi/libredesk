@@ -171,38 +171,43 @@
 </template>
 
 <script>
-export const getDefaultPrechatFields = () => [
-  {
-    key: 'name',
-    type: 'text',
-    label: 'Full name',
-    placeholder: 'Enter your name',
-    required: true,
-    enabled: true,
-    order: 1,
-    is_default: true
-  },
-  {
-    key: 'email',
-    type: 'email',
-    label: 'Email address',
-    placeholder: 'your@email.com',
-    required: true,
-    enabled: true,
-    order: 2,
-    is_default: true
-  },
-  {
-    key: 'phone',
-    type: 'phone',
-    label: 'Phone number',
-    placeholder: '',
-    required: false,
-    enabled: false,
-    order: 3,
-    is_default: true
-  }
-]
+import { getI18n } from '@main/i18n'
+
+export const getDefaultPrechatFields = () => {
+  const t = getI18n().global.t
+  return [
+    {
+      key: 'name',
+      type: 'text',
+      label: t('admin.inbox.livechat.prechatForm.default.fullName'),
+      placeholder: t('admin.inbox.livechat.prechatForm.default.namePlaceholder'),
+      required: true,
+      enabled: true,
+      order: 1,
+      is_default: true
+    },
+    {
+      key: 'email',
+      type: 'email',
+      label: t('admin.inbox.livechat.prechatForm.default.email'),
+      placeholder: t('admin.inbox.livechat.prechatForm.default.emailPlaceholder'),
+      required: true,
+      enabled: true,
+      order: 2,
+      is_default: true
+    },
+    {
+      key: 'phone',
+      type: 'phone',
+      label: t('globals.terms.phoneNumber', 1),
+      placeholder: '',
+      required: false,
+      enabled: false,
+      order: 3,
+      is_default: true
+    }
+  ]
+}
 </script>
 
 <script setup>

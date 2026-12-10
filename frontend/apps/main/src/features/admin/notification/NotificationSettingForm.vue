@@ -47,7 +47,7 @@
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectItem value="none">Off</SelectItem>
+                  <SelectItem value="none">{{ $t('globals.terms.off') }}</SelectItem>
                   <SelectItem value="tls">SSL/TLS</SelectItem>
                   <SelectItem value="starttls">STARTTLS</SelectItem>
                 </SelectGroup>
@@ -89,10 +89,10 @@
               </SelectTrigger>
               <SelectContent>
                 <SelectGroup>
-                  <SelectItem value="plain">Plain</SelectItem>
-                  <SelectItem value="login">Login</SelectItem>
+                  <SelectItem value="plain">{{ $t('admin.inbox.authProtocol.plain') }}</SelectItem>
+                  <SelectItem value="login">{{ $t('admin.inbox.authProtocol.login') }}</SelectItem>
                   <SelectItem value="cram">CRAM-MD5</SelectItem>
-                  <SelectItem value="none">None</SelectItem>
+                  <SelectItem value="none">{{ $t('globals.terms.none') }}</SelectItem>
                 </SelectGroup>
               </SelectContent>
             </Select>

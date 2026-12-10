@@ -91,7 +91,7 @@ async function handleDelete() {
     emitRefreshTeamList()
   } catch (error) {
     emit.emit(EMITTER_EVENTS.SHOW_TOAST, {
-      title: 'Error',
+      title: t('globals.terms.error', 1),
       variant: 'destructive',
       description: handleHTTPError(error).message
     })

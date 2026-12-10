@@ -20,6 +20,7 @@ import (
 	"github.com/abhinavxd/libredesk/internal/testutil"
 	umodels "github.com/abhinavxd/libredesk/internal/user/models"
 	"github.com/jmoiron/sqlx"
+	"github.com/knadh/go-i18n"
 	"github.com/volatiletech/null/v9"
 	"github.com/zerodha/logf"
 )
@@ -86,10 +87,19 @@ func TestAutomationNotifyUsesSystemLayout(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	raw, err := os.ReadFile("../../i18n/en-US.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lang, err := i18n.New(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
 	funcs := htmltemplate.FuncMap{
 		"RootURL":  func() string { return "https://support.example.com" },
 		"SiteName": func() string { return "Support" },
 		"LogoURL":  func() string { return "" },
+		"L":        func() any { return lang },
 	}
 	layout := htmltemplate.Must(htmltemplate.New("base").Funcs(funcs).Parse(string(body)))
 	templates := &template.Manager{}

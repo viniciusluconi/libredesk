@@ -89,7 +89,7 @@ provide(FieldContextKey, fieldContext)
                 @click="push(null)"
               >
                 <PlusIcon class="mr-2" :size="16" />
-                Add
+                {{ $t('globals.messages.add') }}
               </Button>
             </AccordionContent>
 

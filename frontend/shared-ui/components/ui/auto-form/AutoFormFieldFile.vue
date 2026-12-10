@@ -69,7 +69,7 @@ async function parseFileAsString(file) {
               :size="'icon'"
               :variant="'ghost'"
               class="h-[26px] w-[26px]"
-              aria-label="Remove file"
+              :aria-label="$t('globals.messages.removeFile')"
               type="button"
               @click="
                 () => {
