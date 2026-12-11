@@ -20,6 +20,10 @@ export const useChatStore = defineStore('chat', () => {
   const isLoadingConversations = ref(false)
   const isLoadingConversation = ref(false)
   const messageCacheVersion = ref(0)
+  // Chat scroll state shared with the composer: the quick reply chips float over the
+  // bottom of the message list and fade out while the visitor reads older messages.
+  const messagesScrolledUp = ref(false)
+  const quickRepliesHeight = ref(0)
 
   const getCurrentConversationMessages = computed(() => {
     messageCacheVersion.value // Force reactivity tracking
@@ -275,6 +279,8 @@ export const useChatStore = defineStore('chat', () => {
     currentConversation,
     isLoadingConversations,
     isLoadingConversation,
+    messagesScrolledUp,
+    quickRepliesHeight,
 
     getCurrentConversationMessages,
     getCurrentConversationLastMessage,

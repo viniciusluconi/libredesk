@@ -494,9 +494,9 @@
 </template>
 
 <script setup>
-const IFRAME_BOX_SHADOW = 'rgba(9, 14, 21, 0.9) 0px 5px 40px 0px'
+const IFRAME_BOX_SHADOW = 'rgba(11, 34, 54, 0.2) 0px 1px 2px 0px, rgba(11, 34, 54, 0.18) 0px 4px 16px 0px'
 const LAUNCHER_DROP_SHADOW =
-  'drop-shadow(rgba(9, 14, 21, 0.54) 0px 1px 6px) drop-shadow(rgba(9, 14, 21, 0.9) 0px 2px 32px)'
+  'drop-shadow(rgba(11, 34, 54, 0.2) 0px 1px 2px) drop-shadow(rgba(11, 34, 54, 0.18) 0px 2px 16px)'
 const BACK_BUTTON_CLASS =
   'flex items-center justify-center size-8 rounded-md hover:bg-accent text-foreground'
 const PREVIEW_NAV_TAB_CLASS = 'flex w-full flex-col items-center justify-center gap-1 py-4'
@@ -532,7 +532,7 @@ import { renderTemplate } from '@shared-ui/utils/string'
 
 const DEFAULT_LAUNCHER_LOGO = '/static/public/launcher-logo.png'
 const HEX_COLOR = /^#([0-9a-f]{6}|[0-9a-f]{3})$/i
-const LAUNCHER_SIZE = 52
+const LAUNCHER_SIZE = 50
 const DEFAULT_LAUNCHER_ICON_SCALE = 100
 const SNIPPET_LENGTH = 240
 

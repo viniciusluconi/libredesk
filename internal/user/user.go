@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -348,10 +349,15 @@ func (u *Manager) SetResetPasswordToken(id int) (string, error) {
 	return token, nil
 }
 
+// passwordHint returns the localized password strength requirements.
+func (u *Manager) passwordHint() string {
+	return u.i18n.Ts("globals.messages.strongPassword", "min", strconv.Itoa(minPassword), "max", strconv.Itoa(maxPassword))
+}
+
 // ResetPassword sets a password for a given user's reset password token and returns the user ID.
 func (u *Manager) ResetPassword(token, password string) (int, error) {
 	if !IsStrongPassword(password) {
-		return 0, envelope.NewError(envelope.InputError, "Password is not strong enough, "+PasswordHint, nil)
+		return 0, envelope.NewError(envelope.InputError, u.passwordHint(), nil)
 	}
 	passwordHash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {

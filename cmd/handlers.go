@@ -411,6 +411,10 @@ func initHandlers(g *fastglue.Fastglue, hub *ws.Hub) {
 	g.PUT("/api/v1/whatsapp/templates/{id}", perm(handleUpdateWhatsAppTemplate, "inboxes:manage"))
 	g.DELETE("/api/v1/whatsapp/templates/{id}", perm(handleDeleteWhatsAppTemplate, "inboxes:manage"))
 	g.POST("/api/v1/whatsapp/templates/sync", perm(handleSyncWhatsAppTemplates, "inboxes:manage"))
+	g.GET("/api/v1/whatsapp/embedded-signup", perm(handleGetEmbeddedSignupConfig, "inboxes:manage"))
+	g.POST("/api/v1/whatsapp/embedded-signup", perm(handleEmbeddedSignup, "inboxes:manage"))
+	g.GET("/api/v1/settings/whatsapp-embedded-signup", perm(handleGetEmbeddedSignupSettings, "general_settings:manage"))
+	g.PUT("/api/v1/settings/whatsapp-embedded-signup", perm(handleUpdateEmbeddedSignupSettings, "general_settings:manage"))
 
 	// getAndHead registers both methods: uptime checkers and link validators probe with HEAD.
 	getAndHead := func(path string, h fastglue.FastRequestHandler) {
@@ -532,6 +536,10 @@ func serveStaticFiles(r *fastglue.Request) error {
 	}
 	r.RequestCtx.Response.Header.Set("Content-Type", contentType)
 	r.RequestCtx.Response.Header.Set("Cache-Control", "public, max-age=86400")
+	// Fonts are loaded cross-origin by widget.js for the proactive message bubbles on the host page.
+	if strings.HasPrefix(filePath, "/static/public/static/fonts/") {
+		r.RequestCtx.Response.Header.Set("Access-Control-Allow-Origin", "*")
+	}
 	r.RequestCtx.Response.SetBodyRaw(body)
 	return nil
 }

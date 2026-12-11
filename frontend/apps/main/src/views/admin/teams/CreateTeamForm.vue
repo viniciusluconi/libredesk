@@ -39,7 +39,7 @@ const createTeam = async (values) => {
     router.push({ name: 'team-list' })
   } catch (error) {
     emitter.emit(EMITTER_EVENTS.SHOW_TOAST, {
-      title: 'Error',
+      title: t('globals.terms.error', 1),
       variant: 'destructive',
       description: handleHTTPError(error).message
     })

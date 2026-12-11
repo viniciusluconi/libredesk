@@ -1,21 +1,42 @@
 <template>
-  <div class="focus:ring-0 focus:outline-none">
-    <ReplyButtons
+  <div class="relative focus:ring-0 focus:outline-none">
+    <!-- Quick replies float over the bottom of the message list, with no background of their own,
+         and turn almost transparent while the visitor scrolls up to read older messages. -->
+    <div
       v-if="quickReplies.length"
-      :replies="quickReplies"
-      :disabled="isSending"
-      align="end"
-      class="px-2 pb-2"
-      @select="sendQuickReply"
-    />
+      ref="quickRepliesEl"
+      class="quick-replies pointer-events-none absolute inset-x-0 bottom-full z-10 px-2 pb-2 transition-opacity duration-200"
+      :class="{ 'is-faded': chatStore.messagesScrolledUp }"
+    >
+      <ReplyButtons
+        :replies="quickReplies"
+        :disabled="isSending"
+        align="end"
+        class="pointer-events-auto"
+        @select="sendQuickReply"
+      />
+    </div>
     <!-- Message Input -->
     <div class="p-2 border-t">
-      <!-- Unified Input Container -->
+      <!-- Unified Input Container: single row with the actions, the message and the send button.
+           The message grows upwards for long texts; the buttons stay on the last line. -->
       <div
-        class="border border-input rounded-lg bg-background transition-colors duration-150 focus-within:border-ring focus-within:ring-1 focus-within:ring-ring"
+        class="flex items-end gap-1 p-1.5 border border-input rounded-lg bg-background transition-colors duration-150 focus-within:border-ring focus-within:ring-1 focus-within:ring-ring"
       >
+        <!-- Message Input Actions (file upload + emoji) -->
+        <MessageInputActions
+          class="shrink-0"
+          :fileUploadEnabled="config.features?.file_upload || false"
+          :emojiEnabled="config.features?.emoji || false"
+          :uploading="isUploading"
+          :canUploadFiles="!!chatStore.currentConversation?.uuid"
+          :disabled="isSending"
+          @fileUpload="handleFileUpload"
+          @emojiSelect="handleEmojiSelect"
+        />
+
         <!-- Textarea Container -->
-        <div class="p-2">
+        <div class="min-w-0 flex-1 px-1 py-1.5">
           <Textarea
             v-model="newMessage"
             @keydown="handleKeydown"
@@ -24,44 +45,32 @@
             :placeholder="$t('globals.terms.typeMessage')"
             :disabled="isSending"
             maxlength="10000"
-            class="w-full max-h-32 resize-none border-0 bg-transparent focus:ring-0 focus:outline-none focus-visible:ring-0 p-0 shadow-none"
+            rows="1"
+            class="block w-full max-h-32 resize-none border-0 bg-transparent focus:ring-0 focus:outline-none focus-visible:ring-0 p-0 shadow-none leading-5"
             style="min-height: 20px; height: 20px"
             ref="messageInput"
           ></Textarea>
         </div>
 
-        <!-- Actions and Send Button -->
-        <div class="flex justify-between items-center px-2 pb-2">
-          <!-- Message Input Actions (file upload + emoji) -->
-          <MessageInputActions
-            :fileUploadEnabled="config.features?.file_upload || false"
-            :emojiEnabled="config.features?.emoji || false"
-            :uploading="isUploading"
-            :canUploadFiles="!!chatStore.currentConversation?.uuid"
-            :disabled="isSending"
-            @fileUpload="handleFileUpload"
-            @emojiSelect="handleEmojiSelect"
-          />
-
-          <!-- Send Button -->
-          <Button
-            type="button"
-            @click="sendMessage"
-            :aria-label="$t('globals.messages.send')"
-            size="sm"
-            class="h-9 w-9 p-0 rounded-full disabled:opacity-50 disabled:cursor-not-allowed border-0"
-            :disabled="!newMessage.trim() || isUploading || isSending"
-          >
-            <ArrowUp class="w-4 h-4" aria-hidden="true" />
-          </Button>
-        </div>
+        <!-- Send Button -->
+        <Button
+          type="button"
+          @click="sendMessage"
+          :aria-label="$t('globals.messages.send')"
+          size="sm"
+          class="h-8 w-8 shrink-0 p-0 rounded-full disabled:opacity-50 disabled:cursor-not-allowed border-0"
+          :disabled="!newMessage.trim() || isUploading || isSending"
+        >
+          <ArrowUp class="w-4 h-4" aria-hidden="true" />
+        </Button>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, nextTick, watch, onMounted } from 'vue'
+import { ref, computed, nextTick, watch, onMounted, onBeforeUnmount } from 'vue'
+import { useResizeObserver } from '@vueuse/core'
 import { ArrowUp } from 'lucide-vue-next'
 import { Button } from '@shared-ui/components/ui/button'
 import ReplyButtons from './ReplyButtons.vue'
@@ -98,6 +107,19 @@ const quickReplies = computed(() => {
   if (chatStore.currentConversation?.uuid) return []
   const audience = userStore.isVisitor ? config.value.visitors : config.value.users
   return audience?.quick_replies ?? []
+})
+
+// Tell the message list how tall the floating chips are, so it can pad its content and lift the
+// scroll-to-bottom button above them.
+const quickRepliesEl = ref(null)
+useResizeObserver(quickRepliesEl, (entries) => {
+  chatStore.quickRepliesHeight = Math.ceil(entries[0]?.target?.offsetHeight || 0)
+})
+watch(quickRepliesEl, (el) => {
+  if (!el) chatStore.quickRepliesHeight = 0
+})
+onBeforeUnmount(() => {
+  chatStore.quickRepliesHeight = 0
 })
 
 const getTextareaEl = () =>
@@ -313,3 +335,19 @@ watch(newMessage, () => {
   })
 })
 </script>
+
+<style scoped>
+/* Almost transparent while reading older messages; full opacity again on hover or keyboard focus. */
+.quick-replies.is-faded {
+  opacity: 0.15;
+}
+.quick-replies.is-faded:hover,
+.quick-replies.is-faded:focus-within {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .quick-replies {
+    transition: none;
+  }
+}
+</style>

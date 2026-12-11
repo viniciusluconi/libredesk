@@ -7,7 +7,11 @@
     leave-from-class="opacity-100 translate-y-0"
     leave-to-class="opacity-0 translate-y-1"
   >
-    <div v-show="!isAtBottom" class="absolute bottom-5 right-6 z-10">
+    <div
+      v-show="!isAtBottom"
+      class="absolute bottom-5 right-6 z-10"
+      :style="bottomOffset ? { bottom: `calc(1.25rem + ${bottomOffset}px)` } : null"
+    >
       <button
         @click="$emit('scroll-to-bottom')"
         class="w-10 h-10 rounded-full flex items-center justify-center shadow-lg border bg-background text-primary transition-colors duration-200 hover:bg-accent"
@@ -33,6 +37,11 @@ defineProps({
     required: true
   },
   unreadCount: {
+    type: Number,
+    default: 0
+  },
+  // Extra space to keep above content that floats over the bottom of the list (e.g. quick replies).
+  bottomOffset: {
     type: Number,
     default: 0
   }

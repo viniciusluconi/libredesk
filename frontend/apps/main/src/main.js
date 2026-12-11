@@ -8,6 +8,8 @@ import api from './api'
 import '@shared-ui/assets/styles/main.scss'
 import '@shared-ui/utils/string.js'
 import Root from './Root.vue'
+import { applyDateLocale } from '@shared-ui/utils/dateLocale.js'
+import { setRelativeTimeLabels } from '@shared-ui/utils/datetime.js'
 
 const setFavicon = (url) => {
   let link = document.createElement("link")
@@ -37,6 +39,8 @@ async function initApp () {
   }
 
   const i18n = initI18n(i18nConfig)
+  setRelativeTimeLabels(i18n.global.t)
+  await applyDateLocale(lang)
   const app = createApp(Root)
   const pinia = createPinia()
   app.use(pinia)

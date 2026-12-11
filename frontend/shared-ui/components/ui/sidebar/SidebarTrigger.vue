@@ -20,6 +20,6 @@ const { toggleSidebar } = useSidebar();
     @click="toggleSidebar"
   >
     <ViewVerticalIcon />
-    <span class="sr-only">Toggle Sidebar</span>
+    <span class="sr-only">{{ $t('globals.messages.toggleSidebar') }}</span>
   </Button>
 </template>

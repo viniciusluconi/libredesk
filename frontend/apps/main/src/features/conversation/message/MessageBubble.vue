@@ -81,8 +81,10 @@
         </div>
 
         <div
+          ref="bubbleEl"
           class="flex flex-col justify-end message-bubble"
           :class="bubbleClasses"
+          :style="bubbleStyle"
         >
           <div v-if="isDeleted" class="text-sm italic text-muted-foreground">
             {{ message.content }}
@@ -178,7 +180,12 @@
             <Spinner v-if="pendingSpinner" size="sm" />
 
             <!-- Status Icons (outgoing only) -->
-            <div v-if="isOutgoing" class="flex items-center space-x-2 mt-2 self-end">
+            <div
+              v-if="isOutgoing"
+              ref="statusEl"
+              class="flex items-center space-x-2 mt-2 self-end"
+              :style="statusStyle"
+            >
               <Lock :size="12" v-if="isPrivateMessage" class="text-muted-foreground" />
               <Tooltip v-if="deliveryStatus">
                 <TooltipTrigger :aria-label="deliveryStatusLabel">
@@ -203,6 +210,14 @@
               >
                 {{ deliveryStatusLabel }}
               </span>
+              <Tooltip v-if="message.meta?.wa_business_app">
+                <TooltipTrigger :aria-label="t('admin.inbox.whatsapp.embeddedSignup.businessAppLabel')">
+                  <Smartphone :size="12" class="text-muted-foreground" aria-hidden="true" />
+                </TooltipTrigger>
+                <TooltipContent>
+                  <p>{{ t('admin.inbox.whatsapp.embeddedSignup.businessAppLabel') }}</p>
+                </TooltipContent>
+              </Tooltip>
               <Tooltip v-if="message.meta?.continuity_emailed">
                 <TooltipTrigger>
                   <Mail :size="12" class="text-muted-foreground" />
@@ -266,7 +281,7 @@
 <script setup>
 const AUTHOR_LINK_CLASS = 'cursor-pointer text-muted-foreground text-sm font-medium hover:underline hover:text-foreground transition-colors duration-200'
 
-import { computed, ref, onMounted, nextTick, watch } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import { useConversationStore } from '@main/stores/conversation'
 import { useUserStore } from '@main/stores/user'
 import { useI18n } from 'vue-i18n'
@@ -279,7 +294,8 @@ import {
   CircleAlert,
   Maximize2,
   Trash2,
-  MoreHorizontal
+  MoreHorizontal,
+  Smartphone
 } from 'lucide-vue-next'
 import {
   DropdownMenu,
@@ -527,6 +543,142 @@ const showEnvelope = computed(() => {
     props.message.meta?.subject
   )
 })
+
+// Status icons sit on the last text line, right aligned, when there is room for
+// them there (as in WhatsApp). Otherwise they keep their own line below the text.
+const STATUS_GAP_PX = 8
+// Something other than text (an image, a table) below the last text line.
+const STATUS_LAST_LINE_TOLERANCE_PX = 16
+
+const bubbleEl = ref(null)
+const statusEl = ref(null)
+const statusMarginTop = ref(null)
+const bubbleMinWidth = ref(null)
+
+const statusStyle = computed(() =>
+  statusMarginTop.value === null ? {} : { marginTop: `${statusMarginTop.value}px` }
+)
+// Pulling the icons up leaves the content's bottom margin past the bubble's end;
+// hiding vertical overflow keeps that from showing a scrollbar.
+const bubbleStyle = computed(() => ({
+  ...(bubbleMinWidth.value === null ? {} : { minWidth: `${bubbleMinWidth.value}px` }),
+  ...(statusMarginTop.value === null ? {} : { overflowY: 'hidden' })
+}))
+
+const canInlineStatus = computed(
+  () =>
+    isOutgoing.value &&
+    !isDeleted.value &&
+    !props.message.meta?.wa_unsupported &&
+    !props.message.meta?.is_csat &&
+    !!sanitizedContent.value &&
+    nonInlineAttachments.value.length === 0 &&
+    !pendingSpinner.value &&
+    !(isExpandable.value && !isExpanded.value)
+)
+
+// lastLineRect returns the box of the last rendered line of text in root.
+const lastLineRect = (root) => {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+    acceptNode: (node) =>
+      node.textContent.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP
+  })
+  let last = null
+  while (walker.nextNode()) last = walker.currentNode
+  if (!last) return null
+  const range = document.createRange()
+  range.selectNodeContents(last)
+  const rects = Array.from(range.getClientRects()).filter((r) => r.width > 0)
+  return rects[rects.length - 1] || null
+}
+
+// roomOnLastLine returns the free width right of the last text line, or null
+// when the last line is not the bottom of the content.
+const roomOnLastLine = (content) => {
+  const line = lastLineRect(content)
+  if (!line) return null
+  const box = content.getBoundingClientRect()
+  if (box.bottom - line.bottom > STATUS_LAST_LINE_TOLERANCE_PX) return null
+  return { line, room: box.right - line.right }
+}
+
+let layoutToken = 0
+const layoutStatus = async () => {
+  const token = ++layoutToken
+  statusMarginTop.value = null
+  bubbleMinWidth.value = null
+  if (!canInlineStatus.value) return
+  await nextTick()
+  if (token !== layoutToken) return
+  const bubble = bubbleEl.value
+  const status = statusEl.value
+  const content = contentWrapperEl.value
+  if (!bubble || !status || !content) return
+
+  const need = status.getBoundingClientRect().width + STATUS_GAP_PX
+  let fit = roomOnLastLine(content)
+  if (!fit) return
+
+  if (fit.room < need) {
+    // Widen the bubble if its column has space, like WhatsApp does.
+    const column = bubble.parentElement
+    const siblings = Array.from(column.children).filter((el) => el !== bubble)
+    const available =
+      column.clientWidth - siblings.reduce((sum, el) => sum + el.offsetWidth + STATUS_GAP_PX, 0)
+    const width = bubble.offsetWidth + (need - fit.room)
+    if (width > available) return
+    bubbleMinWidth.value = Math.ceil(width)
+    await nextTick()
+    if (token !== layoutToken) return
+    fit = roomOnLastLine(content)
+    if (!fit || fit.room < need) {
+      bubbleMinWidth.value = null
+      return
+    }
+  }
+
+  const statusBox = status.getBoundingClientRect()
+  const marginTop = parseFloat(getComputedStyle(status).marginTop) || 0
+  statusMarginTop.value = marginTop - (statusBox.bottom - fit.line.bottom)
+}
+
+let resizeObserver = null
+let resizeFrame = 0
+onMounted(() => {
+  layoutStatus()
+  const column = bubbleEl.value?.parentElement
+  if (!column || typeof ResizeObserver === 'undefined') return
+  let lastWidth = column.clientWidth
+  resizeObserver = new ResizeObserver(() => {
+    if (column.clientWidth === lastWidth) return
+    lastWidth = column.clientWidth
+    cancelAnimationFrame(resizeFrame)
+    resizeFrame = requestAnimationFrame(layoutStatus)
+  })
+  resizeObserver.observe(column)
+  contentWrapperEl.value?.querySelectorAll?.('img')?.forEach((img) => {
+    if (!img.complete) img.addEventListener('load', layoutStatus, { once: true })
+  })
+})
+
+onBeforeUnmount(() => {
+  resizeObserver?.disconnect()
+  cancelAnimationFrame(resizeFrame)
+  layoutToken++
+})
+
+watch(
+  () => [
+    sanitizedContent.value,
+    canInlineStatus.value,
+    deliveryStatus.value,
+    props.message.meta?.continuity_emailed,
+    sendFailureReason.value,
+    showRetry.value
+  ],
+  layoutStatus,
+  { flush: 'post' }
+)
 </script>
 
 <style scoped lang="scss">

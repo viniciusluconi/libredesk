@@ -803,7 +803,7 @@ func (m *Manager) AfterMessageInsert(message *models.Message, inlineUUIDs []stri
 		// Hide CSAT message content as it contains a public link to the survey.
 		lastMessage := message.TextContent
 		if message.HasCSAT() {
-			lastMessage = "Please rate your experience with us"
+			lastMessage = m.i18n.T("csat.lastMessagePreview")
 		}
 
 		// HTML2Text drops <img> tags, so image-only messages have empty text. Fall back to a media-type preview.
@@ -942,32 +942,52 @@ func (m *Manager) getConversationUUIDFromMessageUUID(uuid string) (string, error
 	return conversationUUID, nil
 }
 
+// defaultNameLabels maps the default status and priority names, which are
+// stored in English, to their i18n keys. Custom names are kept as they are.
+var defaultNameLabels = map[string]string{
+	models.StatusOpen:     "globals.terms.open",
+	models.StatusSnoozed:  "globals.terms.snoozed",
+	models.StatusResolved: "globals.terms.resolved",
+	models.StatusClosed:   "globals.terms.closed",
+	"Low":                 "globals.terms.low",
+	"Medium":              "globals.terms.medium",
+	"High":                "globals.terms.high",
+}
+
+// defaultNameLabel returns the translated label of a default status or priority name.
+func (m *Manager) defaultNameLabel(name string) string {
+	if key, ok := defaultNameLabels[name]; ok {
+		return m.i18n.T(key)
+	}
+	return name
+}
+
 // getMessageActivityContent generates activity content based on the activity type.
 func (m *Manager) getMessageActivityContent(activityType, newValue, actorName string) (string, error) {
 	var content = ""
 	switch activityType {
 	case models.ActivityAssignedUserChange:
-		content = fmt.Sprintf("Assigned to %s by %s", newValue, actorName)
+		content = m.i18n.Ts("conversation.activity.assignedUser", "name", newValue, "actor", actorName)
 	case models.ActivityAssignedTeamChange:
-		content = fmt.Sprintf("Assigned to %s team by %s", newValue, actorName)
+		content = m.i18n.Ts("conversation.activity.assignedTeam", "name", newValue, "actor", actorName)
 	case models.ActivityAssigneeUserRemoved:
-		content = fmt.Sprintf("%s removed %s as assignee", actorName, newValue)
+		content = m.i18n.Ts("conversation.activity.assigneeRemoved", "actor", actorName, "name", newValue)
 	case models.ActivitySelfAssign:
-		content = fmt.Sprintf("%s self-assigned this conversation", actorName)
+		content = m.i18n.Ts("conversation.activity.selfAssigned", "actor", actorName)
 	case models.ActivitySelfUnassign:
-		content = fmt.Sprintf("%s unassigned themselves", actorName)
+		content = m.i18n.Ts("conversation.activity.selfUnassigned", "actor", actorName)
 	case models.ActivityPriorityChange:
-		content = fmt.Sprintf("%s set priority to %s", actorName, newValue)
+		content = m.i18n.Ts("conversation.activity.priorityChanged", "actor", actorName, "priority", m.defaultNameLabel(newValue))
 	case models.ActivityStatusChange:
-		content = fmt.Sprintf("%s marked the conversation as %s", actorName, newValue)
+		content = m.i18n.Ts("conversation.activity.statusChanged", "actor", actorName, "status", m.defaultNameLabel(newValue))
 	case models.ActivityTagAdded:
-		content = fmt.Sprintf("%s added tag %s", actorName, newValue)
+		content = m.i18n.Ts("conversation.activity.tagAdded", "actor", actorName, "tag", newValue)
 	case models.ActivityTagRemoved:
-		content = fmt.Sprintf("%s removed tag %s", actorName, newValue)
+		content = m.i18n.Ts("conversation.activity.tagRemoved", "actor", actorName, "tag", newValue)
 	case models.ActivitySLASet:
-		content = fmt.Sprintf("%s set %s SLA policy", actorName, newValue)
+		content = m.i18n.Ts("conversation.activity.slaSet", "actor", actorName, "name", newValue)
 	case models.ActivityParticipantAdded:
-		content = fmt.Sprintf("%s joined the conversation", newValue)
+		content = m.i18n.Ts("conversation.activity.participantAdded", "name", newValue)
 	case models.ActivityCSATNotSent:
 		content = m.i18n.T("conversation.whatsapp.csatNotSent")
 	default:

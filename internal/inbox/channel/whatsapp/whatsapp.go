@@ -68,6 +68,8 @@ type Config struct {
 	AppSecret          string `json:"app_secret"`
 	WebhookVerifyToken string `json:"webhook_verify_token"`
 	APIVersion         string `json:"api_version"`
+	// BusinessApp is set for numbers that stay on the WhatsApp Business app (coexistence).
+	BusinessApp bool `json:"business_app,omitempty"`
 
 	CSATTemplateLanguage   string `json:"csat_template_language"`
 	CSATTemplateBody       string `json:"csat_template_body"`

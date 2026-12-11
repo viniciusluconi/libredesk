@@ -2,6 +2,7 @@ import { h } from 'vue'
 import { RouterLink } from 'vue-router'
 import dropdown from './dataTableDropdown.vue'
 import TableDate from '@main/components/table/TableDate.vue'
+import { roleLabel } from '@main/utils/conversation-labels'
 
 export const createColumns = (t) => [
   {
@@ -16,7 +17,7 @@ export const createColumns = (t) => [
             to: { name: 'edit-role', params: { id: row.original.id } },
             class: 'text-foreground font-medium hover:underline'
           },
-          () => row.getValue('name')
+          () => roleLabel(row.getValue('name'))
         )
       )
     }

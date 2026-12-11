@@ -91,7 +91,7 @@
                     :modelValue="componentField.modelValue"
                     @update:modelValue="(v) => handleChange(v, meta.validated)"
                     :disabled="isEditing"
-                    :items="WHATSAPP_TEMPLATE_LANGUAGES"
+                    :items="templateLanguages"
                     :placeholder="$t('globals.terms.search')"
                   />
                 </FormControl>
@@ -350,7 +350,7 @@ import {
   HEADER_TYPES,
   BUTTON_TYPES
 } from '@/features/admin/whatsapp/whatsappTemplateSchema.js'
-import { WHATSAPP_TEMPLATE_LANGUAGES } from '@/features/admin/whatsapp/whatsappLanguages.js'
+import { whatsappTemplateLanguages } from '@/features/admin/whatsapp/whatsappLanguages.js'
 import { useInboxStore } from '@main/stores/inbox'
 import { useEmitter } from '@main/composables/useEmitter'
 import { EMITTER_EVENTS } from '@main/constants/emitterEvents.js'
@@ -364,7 +364,8 @@ import {
 
 const props = defineProps({ id: { type: String, default: null } })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const templateLanguages = computed(() => whatsappTemplateLanguages(locale.value))
 const router = useRouter()
 const route = useRoute()
 const inboxStore = useInboxStore()

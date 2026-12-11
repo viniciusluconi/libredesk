@@ -190,7 +190,7 @@
               :key="language.label"
               @select="setCodeBlockLanguage(language.value)"
             >
-              {{ language.label }}
+              {{ language.value === null ? $t('editor.plainText') : language.label }}
             </DropdownMenuItem>
           </div>
         </DropdownMenuContent>
@@ -372,6 +372,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from '@shared-ui/components/ui/tooltip'
 import { useAiPromptStore } from '@main/stores/aiPrompt'
 import { codeBlockLanguages } from './codeLanguages'
+import { getI18n } from '@main/i18n'
 
 const props = defineProps({
   editor: { type: Object, default: null },
@@ -399,6 +400,7 @@ const setCodeBlockLanguage = (language) =>
 
 const getCurrentLanguageLabel = () => {
   const language = props.editor?.getAttributes('codeBlock').language
+  if (!language) return getI18n().global.t('editor.plainText')
   return codeBlockLanguages.find((l) => l.value === language)?.label || language
 }
 

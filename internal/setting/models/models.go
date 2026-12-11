@@ -31,6 +31,14 @@ type EmailNotification struct {
 	Enabled       bool   `json:"notification.email.enabled" db:"notification.email.enabled"`
 }
 
+// WhatsAppEmbeddedSignup holds the Meta app used to connect WhatsApp numbers
+// through Embedded Signup, including numbers already on the WhatsApp Business app.
+type WhatsAppEmbeddedSignup struct {
+	AppID     string `json:"whatsapp.embedded_signup.app_id"`
+	AppSecret string `json:"whatsapp.embedded_signup.app_secret"`
+	ConfigID  string `json:"whatsapp.embedded_signup.config_id"`
+}
+
 type Settings struct {
 	EmailNotification
 	General

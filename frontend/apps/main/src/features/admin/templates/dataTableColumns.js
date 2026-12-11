@@ -2,6 +2,7 @@ import { h } from 'vue'
 import { RouterLink } from 'vue-router'
 import dropdown from './dataTableDropdown.vue'
 import TableDate from '@main/components/table/TableDate.vue'
+import { notificationTemplateLabel } from '@main/utils/conversation-labels'
 
 export const createOutgoingEmailTableColumns = (t) => [
   {
@@ -80,7 +81,7 @@ export const createEmailNotificationTableColumns = (t) => [
             to: { name: 'edit-template', params: { id: row.original.id } },
             class: 'text-foreground font-medium hover:underline'
           },
-          () => row.getValue('name')
+          () => notificationTemplateLabel(row.getValue('name'))
         )
       )
     }

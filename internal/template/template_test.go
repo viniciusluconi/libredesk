@@ -14,6 +14,7 @@ import (
 	"github.com/abhinavxd/libredesk/internal/template/models"
 	"github.com/abhinavxd/libredesk/internal/testutil"
 	umodels "github.com/abhinavxd/libredesk/internal/user/models"
+	"github.com/knadh/go-i18n"
 	"github.com/volatiletech/null/v9"
 	"github.com/zerodha/logf"
 )
@@ -463,12 +464,28 @@ func TestBrokenNotificationTemplateDoesNotAffectLaterEmails(t *testing.T) {
 	}
 }
 
+// emailI18n loads the real English language file used by the system email templates.
+func emailI18n(t *testing.T) *i18n.I18n {
+	t.Helper()
+	raw, err := os.ReadFile("../../i18n/en-US.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	lang, err := i18n.New(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return lang
+}
+
 func emailTemplateManager(t *testing.T) *Manager {
 	t.Helper()
+	lang := emailI18n(t)
 	funcs := template.FuncMap{
 		"RootURL":  func() string { return "https://support.example.com" },
 		"SiteName": func() string { return "Support" },
 		"LogoURL":  func() string { return "" },
+		"L":        func() any { return lang },
 	}
 	layout, err := template.New("emails").Option("missingkey=error").Funcs(funcs).ParseFiles(
 		"../../static/email-templates/base.html", "../../static/email-templates/welcome.html", "../../static/email-templates/reset-password.html")

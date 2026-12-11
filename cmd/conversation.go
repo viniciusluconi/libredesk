@@ -811,7 +811,7 @@ func enforceConversationAccess(app *App, uuid string, user umodels.User) (*cmode
 		return nil, err
 	}
 	if !allowed {
-		return nil, envelope.NewError(envelope.PermissionError, "Permission denied", nil)
+		return nil, envelope.NewError(envelope.PermissionError, app.i18n.T("status.deniedPermission"), nil)
 	}
 	return &conversation, nil
 }
@@ -1080,7 +1080,7 @@ func validateCreateConversationRequest(req createConversationRequest, app *App) 
 		return "", err
 	}
 	if !inbox.Enabled {
-		return "", envelope.NewError(envelope.InputError, app.i18n.T("globals.messages.disabled"), nil)
+		return "", envelope.NewError(envelope.InputError, app.i18n.T("status.disabledInbox"), nil)
 	}
 
 	switch inbox.Channel {

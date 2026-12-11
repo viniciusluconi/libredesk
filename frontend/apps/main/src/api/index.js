@@ -441,6 +441,13 @@ const createWhatsAppTemplate = (data) =>
     headers: { 'Content-Type': 'application/json' }
   })
 const deleteWhatsAppTemplate = (id) => http.delete(`/api/v1/whatsapp/templates/${id}`)
+const getWhatsAppEmbeddedSignupConfig = () => http.get('/api/v1/whatsapp/embedded-signup')
+// Exchanging the code, listing numbers and creating the inbox call Meta several times.
+const connectWhatsAppEmbeddedSignup = (data) =>
+  http.post('/api/v1/whatsapp/embedded-signup', data, { timeout: 60000 })
+const getWhatsAppEmbeddedSignupSettings = () => http.get('/api/v1/settings/whatsapp-embedded-signup')
+const updateWhatsAppEmbeddedSignupSettings = (data) =>
+  http.put('/api/v1/settings/whatsapp-embedded-signup', data)
 const syncWhatsAppTemplates = (inboxId) =>
   http.post(`/api/v1/whatsapp/templates/sync?inbox_id=${inboxId}`, {})
 const getWhatsAppOpenConversation = (contactId, inboxId) =>
@@ -766,6 +773,10 @@ export default {
   createWhatsAppTemplate,
   deleteWhatsAppTemplate,
   syncWhatsAppTemplates,
+  getWhatsAppEmbeddedSignupConfig,
+  connectWhatsAppEmbeddedSignup,
+  getWhatsAppEmbeddedSignupSettings,
+  updateWhatsAppEmbeddedSignupSettings,
   getWhatsAppOpenConversation,
   createTeam,
   updateTeam,

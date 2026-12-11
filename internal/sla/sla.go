@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -19,7 +20,6 @@ import (
 	"github.com/abhinavxd/libredesk/internal/envelope"
 	nmodels "github.com/abhinavxd/libredesk/internal/notification/models"
 	"github.com/abhinavxd/libredesk/internal/sla/models"
-	"github.com/abhinavxd/libredesk/internal/stringutil"
 	tmodels "github.com/abhinavxd/libredesk/internal/team/models"
 	"github.com/abhinavxd/libredesk/internal/template"
 	umodels "github.com/abhinavxd/libredesk/internal/user/models"
@@ -52,9 +52,9 @@ const (
 )
 
 var metricLabels = map[string]string{
-	MetricFirstResponse: "First response",
-	MetricResolution:    "Resolution",
-	MetricNextResponse:  "Next response",
+	MetricFirstResponse: "sla.metric.firstResponse",
+	MetricResolution:    "sla.metric.resolution",
+	MetricNextResponse:  "sla.metric.nextResponse",
 }
 
 var metricNotificationTypes = map[string]struct{ warning, breach nmodels.NotificationType }{
@@ -708,9 +708,9 @@ func (m *Manager) SendNotification(scheduledNotification models.ScheduledSLANoti
 		getFriendlyDuration := func(target time.Time) string {
 			d := time.Until(target)
 			if d < 0 {
-				return stringutil.FormatDuration(-d, false)
+				d = -d
 			}
-			return stringutil.FormatDuration(d, false)
+			return m.friendlyDuration(d)
 		}
 
 		switch scheduledNotification.Metric {
@@ -730,8 +730,8 @@ func (m *Manager) SendNotification(scheduledNotification models.ScheduledSLANoti
 
 		// Set the metric label.
 		var metricLabel string
-		if label, ok := metricLabels[scheduledNotification.Metric]; ok {
-			metricLabel = label
+		if key, ok := metricLabels[scheduledNotification.Metric]; ok {
+			metricLabel = m.i18n.T(key)
 		}
 
 		recipient := nmodels.Recipient{UserID: recipientID}
@@ -754,7 +754,7 @@ func (m *Manager) SendNotification(scheduledNotification models.ScheduledSLANoti
 		}
 
 		notificationTitle := m.i18n.Ts("notification.slaAlert",
-			"type", scheduledNotification.NotificationType,
+			"type", m.i18n.T("sla.alertType."+scheduledNotification.NotificationType),
 			"metric", metricLabel,
 			"referenceNumber", appliedSLA.ConversationReferenceNumber)
 
@@ -1053,4 +1053,17 @@ func slaNotificationTemplateData(appliedSLA models.AppliedSLA, recipient umodels
 		"Metric":    metric,
 	}
 	return data
+}
+
+// friendlyDuration formats a duration as localized hours and minutes.
+func (m *Manager) friendlyDuration(d time.Duration) string {
+	d = d.Round(time.Second)
+	h := int64(d.Hours())
+	mins := int64((d - time.Duration(h)*time.Hour).Minutes())
+	var parts []string
+	if h > 0 {
+		parts = append(parts, m.i18n.Ts("sla.duration.hours", "n", strconv.FormatInt(h, 10)))
+	}
+	parts = append(parts, m.i18n.Ts("sla.duration.minutes", "n", strconv.FormatInt(mins, 10)))
+	return strings.Join(parts, " ")
 }
