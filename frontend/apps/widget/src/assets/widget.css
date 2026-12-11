@@ -1,0 +1,7 @@
+/* The chat widget uses Inter (the main app keeps Geist from the shared Tailwind theme). */
+html,
+body,
+.font-sans {
+  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    'Segoe UI Symbol', 'Noto Color Emoji';
+}

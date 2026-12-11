@@ -62,6 +62,10 @@ export const hexToHSL = (hex) => {
   return `${Math.round(h * 360)} ${Math.round(s * 100)}% ${Math.round(l * 100)}%`
 }
 
+// White text wins whenever it reaches the WCAG 3:1 minimum for large text and UI components, so
+// mid-tone brand colors (Azul Orvya #2781F6, 3.8:1) keep white text; only light colors get dark text.
+const MIN_WHITE_CONTRAST = 3
+
 /**
  * Return an HSL string for a foreground color that has sufficient contrast
  * against the given hex background color. Uses WCAG relative luminance.
@@ -69,7 +73,9 @@ export const hexToHSL = (hex) => {
  * @returns {string} HSL string ready for a CSS variable
  */
 export const getContrastingHSL = (hex) => {
-  return relativeLuminance(hex) > 0.179 ? DARK_FOREGROUND_HSL : LIGHT_FOREGROUND_HSL
+  return 1.05 / (relativeLuminance(hex) + 0.05) >= MIN_WHITE_CONTRAST
+    ? LIGHT_FOREGROUND_HSL
+    : DARK_FOREGROUND_HSL
 }
 
 // WCAG contrast ratio between two hex colors, from 1 (identical) to 21 (black/white).

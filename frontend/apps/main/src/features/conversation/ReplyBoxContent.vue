@@ -28,7 +28,8 @@
         <Button
           v-if="!isFullscreen"
           type="button"
-          class="text-muted-foreground"
+          size="icon"
+          class="text-muted-foreground max-md:h-11 max-md:w-11"
           variant="ghost"
           :aria-label="t('globals.terms.collapse')"
           @click="emit('minimize')"
@@ -36,8 +37,11 @@
           <Minus class="translate-y-1" />
         </Button>
         <Button
-          class="text-muted-foreground max-md:h-11 max-md:w-11 max-md:p-0"
+          type="button"
+          size="icon"
+          class="text-muted-foreground max-md:h-11 max-md:w-11"
           variant="ghost"
+          :aria-label="isFullscreen ? t('globals.terms.collapse') : t('globals.terms.expand')"
           @click="toggleFullscreen"
         >
           <component :is="isFullscreen ? Minimize2 : Maximize2" />

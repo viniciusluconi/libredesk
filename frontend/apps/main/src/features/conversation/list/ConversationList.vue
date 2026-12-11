@@ -17,7 +17,7 @@
           <Button type="button" variant="ghost" size="sm" :class="FILTER_TRIGGER_CLASS">
             <div class="min-w-0 truncate">
               <span class="mr-1 tabular-nums">{{ conversationStore.conversations.total }}</span>
-              <span>{{ conversationStore.getListStatus }}</span>
+              <span>{{ statusLabel(conversationStore.getListStatus) }}</span>
             </div>
             <ChevronDown class="size-3.5 shrink-0 opacity-50" aria-hidden="true" />
           </Button>
@@ -154,6 +154,7 @@
 const FILTER_TRIGGER_CLASS = 'min-w-0 justify-start gap-1.5 px-2 text-xs'
 
 import { computed, watch } from 'vue'
+import { statusLabel } from '@main/utils/conversation-labels'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
 import { Inbox, MessageCircleWarning, ChevronDown, Loader2 } from 'lucide-vue-next'
@@ -200,7 +201,7 @@ const title = computed(() => {
 })
 
 const handleStatusChange = (status) => {
-  conversationStore.setListStatus(status.label)
+  conversationStore.setListStatus(status.name)
 }
 
 const handleSortChange = (order) => {

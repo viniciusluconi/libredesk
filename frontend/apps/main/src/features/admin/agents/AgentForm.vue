@@ -287,6 +287,7 @@
 </template>
 
 <script setup>
+import { roleLabel } from '@main/utils/conversation-labels'
 import FormGrid from '@shared-ui/components/FormGrid.vue'
 import { watch, onMounted, ref, computed } from 'vue'
 import { Button } from '@shared-ui/components/ui/button/index.js'
@@ -407,7 +408,7 @@ const teamOptions = computed(() =>
   teams.value.map((team) => ({ label: team.name, value: team.name }))
 )
 const roleOptions = computed(() =>
-  roles.value.map((role) => ({ label: role.name, value: role.name }))
+  roles.value.map((role) => ({ label: roleLabel(role.name), value: role.name }))
 )
 
 const form = useForm({

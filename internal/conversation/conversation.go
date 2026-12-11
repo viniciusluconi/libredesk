@@ -2031,7 +2031,7 @@ func (m *Manager) UpdateCSATResponse(uuid string, rating int, feedback string, m
 		return nil
 	}
 	for _, message := range messages {
-		message.CensorCSATContentWithStatus(true /** csatSubmitted **/, uuid, rating, feedback)
+		message.CensorCSATContentWithStatus(m.i18n.T("csat.censoredContent"), true /** csatSubmitted **/, uuid, rating, feedback)
 		message.StripCSATUUID()
 		m.BroadcastMessageUpdate(message.ConversationUUID, message.UUID, map[string]any{"meta": message.Meta})
 	}
@@ -2184,7 +2184,7 @@ func (m *Manager) ProcessCSATStatus(messages []models.Message) {
 				feedback = csat.Feedback.String
 			}
 		}
-		msg.CensorCSATContentWithStatus(isSubmitted, csatUUID, rating, feedback)
+		msg.CensorCSATContentWithStatus(m.i18n.T("csat.censoredContent"), isSubmitted, csatUUID, rating, feedback)
 	}
 }
 

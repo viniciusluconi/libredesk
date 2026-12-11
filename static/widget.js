@@ -21,13 +21,13 @@
             }
 
             this.IFRAME_BORDER_RADIUS = '20px';
-            this.IFRAME_BOX_SHADOW = 'rgba(9, 14, 21, 0.9) 0px 5px 40px 0px';
-            this.LAUNCHER_DROP_SHADOW = 'drop-shadow(rgba(9, 14, 21, 0.54) 0px 1px 6px) drop-shadow(rgba(9, 14, 21, 0.9) 0px 2px 32px)';
+            this.IFRAME_BOX_SHADOW = 'rgba(11, 34, 54, 0.2) 0px 1px 2px 0px, rgba(11, 34, 54, 0.18) 0px 4px 16px 0px';
+            this.LAUNCHER_DROP_SHADOW = 'drop-shadow(rgba(11, 34, 54, 0.2) 0px 1px 2px) drop-shadow(rgba(11, 34, 54, 0.18) 0px 2px 16px)';
             this.IFRAME_WIDTH = '400px';
             this.IFRAME_HEIGHT = '700px';
             this.EXPANDED_WIDTH = '750px';
             this.MOBILE_BREAKPOINT = 600;
-            this.LAUNCHER_SIZE = 60;
+            this.LAUNCHER_SIZE = 50;
             this.LAUNCHER_IFRAME_GAP = 20;
             this.DEFAULT_LAUNCHER_ICON_SCALE = 100;
             this.LAUNCHER_HOVER_SCALE = 1.08;
@@ -37,7 +37,7 @@
             this.OPEN_MS = 200;
             this.CLOSE_MS = 150;
             this.reducedMotion = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-            this.MOBILE_LAUNCHER_SIZE = 60;
+            this.MOBILE_LAUNCHER_SIZE = 50;
             this.CAMPAIGN_POLL_MIN = 2;
             this.CAMPAIGN_POLL_MAX = 60;
 
@@ -218,10 +218,10 @@
                 var r = toLinear(hex.substring(0, 2));
                 var g = toLinear(hex.substring(2, 4));
                 var b = toLinear(hex.substring(4, 6));
-                // Relative luminance per WCAG, gamma-corrected so the 0.179 threshold
-                // reflects perceived brightness instead of raw sRGB values.
+                // Relative luminance per WCAG. White wins whenever it reaches the 3:1 minimum for
+                // UI components (as in shared-ui/utils/color.js), so mid-tone brand blues keep white.
                 var L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-                return L > 0.179 ? '#000000' : '#ffffff';
+                return 1.05 / (L + 0.05) >= 3 ? '#ffffff' : '#000000';
             } catch (e) {
                 return '#ffffff';
             }
@@ -423,8 +423,15 @@
             return this.widgetSettings.launcher.spacing.bottom + this.launcherSize() + this.LAUNCHER_IFRAME_GAP;
         }
 
+        // Room between the top of the viewport and the launcher. Measured from window.innerHeight (the viewport that
+        // position: fixed uses) instead of dvh units, which some hosts and browsers resolve taller than the visible
+        // area and push the top of the chat (its header) off screen.
+        availableIframeHeight () {
+            return Math.max(0, window.innerHeight - this.iframeBottomOffset() - this.LAUNCHER_IFRAME_GAP);
+        }
+
         getNormalIframeHeight () {
-            return `min(${this.IFRAME_HEIGHT}, calc(100dvh - ${this.iframeBottomOffset() + this.LAUNCHER_IFRAME_GAP}px))`;
+            return `${Math.min(parseInt(this.IFRAME_HEIGHT, 10), this.availableIframeHeight())}px`;
         }
 
         sendPageInfo () {
@@ -471,9 +478,12 @@
             iframe.style[side] = `${spacing.side}px`;
 
             if (this.isExpanded) {
-                iframe.style.width = this.EXPANDED_WIDTH;
-                iframe.style.height = 'calc(100dvh - 40px)';
-                iframe.style.bottom = '20px';
+                // Same anchor as the normal size, above the launcher, so it stays visible and closes the chat;
+                // only the width and the height grow, up to the top of the viewport.
+                const maxWidth = Math.max(0, window.innerWidth - spacing.side * 2);
+                iframe.style.width = `${Math.min(parseInt(this.EXPANDED_WIDTH, 10), maxWidth)}px`;
+                iframe.style.height = `${this.availableIframeHeight()}px`;
+                iframe.style.bottom = `${this.iframeBottomOffset()}px`;
             } else {
                 iframe.style.width = this.IFRAME_WIDTH;
                 iframe.style.height = this.getNormalIframeHeight();
@@ -572,9 +582,10 @@
             const wasMobile = this.isMobile;
             this.sendMobileState();
             this.renderPreviews();
-            if (this.isChatVisible && wasMobile !== this.isMobile) {
+            // Heights are in pixels of the current viewport, so follow every resize while the chat is open.
+            if (this.isChatVisible) {
                 this.applyIframeLayout();
-                this.updateLauncherVisibility();
+                if (wasMobile !== this.isMobile) this.updateLauncherVisibility();
             }
         }
 
@@ -855,9 +866,10 @@
             Object.assign(host.style, { position: 'fixed', zIndex: '9998', bottom: `${spacing.bottom + this.launcherSize() + 12}px`, [side]: `${spacing.side}px`, width: `min(340px, calc(100vw - ${spacing.side * 2}px))` });
             host.style.setProperty('--align', side === 'left' ? 'flex-start' : 'flex-end');
             host.style.setProperty('--muted', data.theme.muted || data.theme.foreground);
+            this.ensurePreviewFont();
             const root = host.attachShadow({ mode: 'open' });
             const style = document.createElement('style');
-            style.textContent = ':host{font:14px/1.45 system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}button{font:inherit;color:inherit;cursor:pointer;border:0;background:transparent;padding:0}button:focus-visible{outline:2px solid;outline-offset:2px}.stack{display:flex;flex-direction:column;gap:10px;align-items:var(--align)}.card{position:relative;display:flex;max-width:100%;border-radius:18px;box-shadow:0 1px 3px rgba(9,14,21,.12),0 8px 28px rgba(9,14,21,.16);animation:rise .22s ease-out}.open{display:flex;gap:10px;align-items:flex-start;min-width:0;padding:12px 14px;text-align:left;border-radius:inherit}.body{display:flex;flex-direction:column;min-width:0;gap:2px}.name{font-size:12px;line-height:1.3;color:var(--muted)}.text{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;white-space:pre-line}.avatar{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover}.image{margin-top:6px;max-width:160px;max-height:96px;border-radius:10px;object-fit:cover}.close{position:absolute;top:-8px;inset-inline-end:-8px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;color:var(--muted);box-shadow:0 1px 3px rgba(9,14,21,.18);opacity:0;transition:opacity .15s}.card:hover .close,.card:focus-within .close{opacity:1}@media(hover:none){.close{opacity:1}}.all{font-size:12px;color:var(--muted);padding:4px 6px;border-radius:6px}.all:hover{text-decoration:underline}@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.card{animation:none}}';
+            style.textContent = ':host{font:14px/1.45 "Libredesk Inter",Inter,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}button{font:inherit;color:inherit;cursor:pointer;border:0;background:transparent;padding:0}button:focus-visible{outline:2px solid;outline-offset:2px}.stack{display:flex;flex-direction:column;gap:10px;align-items:var(--align)}.card{position:relative;display:flex;max-width:100%;border-radius:18px;box-shadow:0 1px 3px rgba(9,14,21,.12),0 8px 28px rgba(9,14,21,.16);animation:rise .22s ease-out}.open{display:flex;gap:10px;align-items:flex-start;min-width:0;padding:12px 14px;text-align:left;border-radius:inherit}.body{display:flex;flex-direction:column;min-width:0;gap:4px}.title{font-size:16px;line-height:1.35;font-weight:700;overflow-wrap:anywhere}.text{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;white-space:pre-line}.avatar{flex:none;width:32px;height:32px;border-radius:50%;object-fit:cover}.image{margin-top:6px;max-width:160px;max-height:96px;border-radius:10px;object-fit:cover}.close{position:absolute;top:-8px;inset-inline-end:-8px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;color:var(--muted);box-shadow:0 1px 3px rgba(9,14,21,.18);opacity:0;transition:opacity .15s}.card:hover .close,.card:focus-within .close{opacity:1}@media(hover:none){.close{opacity:1}}.all{font-size:12px;color:var(--muted);padding:4px 6px;border-radius:6px}.all:hover{text-decoration:underline}@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@media(prefers-reduced-motion:reduce){.card{animation:none}}';
             root.append(style);
             const stack = document.createElement('div');
             stack.className = 'stack';
@@ -893,13 +905,23 @@
                 if (avatar) open.append(avatar);
                 const body = document.createElement('span');
                 body.className = 'body';
-                const name = document.createElement('span');
-                name.className = 'name';
-                name.textContent = item.name;
-                const content = document.createElement('span');
-                content.className = 'text';
-                content.textContent = item.text;
-                body.append(name, content);
+                // No sender name: the first line of a multi-line message is the title, the rest is the text.
+                const lines = String(item.text || '').trim().split('\n');
+                const titleText = lines.length > 1 ? lines.shift().trim() : '';
+                const bodyText = lines.join('\n').trim();
+                if (titleText) {
+                    const title = document.createElement('span');
+                    title.className = 'title';
+                    title.textContent = titleText;
+                    body.append(title);
+                }
+                if (bodyText) {
+                    const content = document.createElement('span');
+                    content.className = 'text';
+                    content.textContent = bodyText;
+                    if (titleText) content.style.webkitLineClamp = '3';
+                    body.append(content);
+                }
                 const image = safeImage(item.image, 'image');
                 if (image) body.append(image);
                 open.append(body);
@@ -924,6 +946,16 @@
             root.append(stack);
             document.body.append(host);
             this.previewHost = host;
+        }
+
+        // @font-face does not apply from inside a shadow root, so the bubbles' font is declared once on the host page.
+        ensurePreviewFont () {
+            if (this.previewFontLoaded) return;
+            this.previewFontLoaded = true;
+            const font = document.createElement('style');
+            const base = this.config.baseURL.replace(/\/$/, '');
+            font.textContent = `@font-face{font-family:'Libredesk Inter';font-style:normal;font-weight:100 900;font-display:swap;src:url('${base}/static/public/static/fonts/Inter-Variable.woff2') format('woff2')}`;
+            document.head.append(font);
         }
 
         resetCampaignPage () {

@@ -40,6 +40,7 @@ type queries struct {
 	Get         *sqlx.Stmt `query:"get"`
 	GetAll      *sqlx.Stmt `query:"get-all"`
 	Update      *sqlx.Stmt `query:"update"`
+	Upsert      *sqlx.Stmt `query:"upsert"`
 	GetByPrefix *sqlx.Stmt `query:"get-by-prefix"`
 }
 
@@ -55,6 +56,7 @@ func New(opts Opts) (*Manager, error) {
 	encryptedFields := map[string]bool{
 		"notification.email.password":         true,
 		"notification.push.vapid_private_key": true,
+		"whatsapp.embedded_signup.app_secret": true,
 	}
 
 	return &Manager{
@@ -140,6 +142,25 @@ func (m *Manager) Update(s any) error {
 			"Error updating settings",
 			nil,
 		)
+	}
+	return nil
+}
+
+// Upsert saves settings like Update, creating keys that do not exist yet.
+func (m *Manager) Upsert(s any) error {
+	b, err := json.Marshal(s)
+	if err != nil {
+		m.lo.Error("error marshalling settings", "error", err)
+		return envelope.NewError(envelope.GeneralError, "Error marshalling settings", nil)
+	}
+	encryptedData, err := m.encryptSettings(b)
+	if err != nil {
+		m.lo.Error("error encrypting settings", "error", err)
+		return envelope.NewError(envelope.GeneralError, "Error encrypting settings", nil)
+	}
+	if _, err := m.q.Upsert.Exec(encryptedData); err != nil {
+		m.lo.Error("error upserting settings", "error", err)
+		return envelope.NewError(envelope.GeneralError, "Error updating settings", nil)
 	}
 	return nil
 }

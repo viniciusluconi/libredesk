@@ -112,3 +112,24 @@ export const WHATSAPP_TEMPLATE_LANGUAGES = [
   { value: 'vi', label: 'Vietnamese - vi' },
   { value: 'zu', label: 'Zulu - zu' }
 ]
+
+// whatsappTemplateLanguages returns the list with language names in the UI locale,
+// keeping the code in the label. Codes the browser can't name keep the English label.
+export function whatsappTemplateLanguages (locale) {
+  let names = null
+  try {
+    names = new Intl.DisplayNames([locale], { type: 'language' })
+  } catch {
+    return WHATSAPP_TEMPLATE_LANGUAGES
+  }
+  return WHATSAPP_TEMPLATE_LANGUAGES.map((lang) => {
+    let name = null
+    try {
+      name = names.of(lang.value.replace('_', '-'))
+    } catch {
+      name = null
+    }
+    if (!name || name.toLowerCase() === lang.value.replace('_', '-').toLowerCase()) return lang
+    return { value: lang.value, label: `${name.charAt(0).toLocaleUpperCase(locale)}${name.slice(1)} - ${lang.value}` }
+  })
+}

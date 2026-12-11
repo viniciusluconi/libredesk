@@ -8,6 +8,12 @@ SET value = c.value,
 FROM (SELECT * FROM jsonb_each($1)) AS c(key, value)
 WHERE s.key = c.key;
 
+-- name: upsert
+-- Like update, but also creates keys that are not seeded yet.
+INSERT INTO settings (key, value)
+SELECT c.key, c.value FROM jsonb_each($1) AS c(key, value)
+ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now();
+
 -- name: get-by-prefix
 SELECT JSON_OBJECT_AGG(key, value) AS settings 
 FROM settings 

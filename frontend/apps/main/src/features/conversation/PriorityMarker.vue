@@ -7,10 +7,10 @@
         class="flex-shrink-0"
         :class="marker.class"
         role="img"
-        :aria-label="priorityLabel"
+        :aria-label="ariaLabel"
       />
     </TooltipTrigger>
-    <TooltipContent>{{ priorityName }}</TooltipContent>
+    <TooltipContent>{{ displayName }}</TooltipContent>
   </Tooltip>
 </template>
 
@@ -19,6 +19,7 @@ import { computed } from 'vue'
 import PriorityIcon from '@shared-ui/components/icons/PriorityIcon.vue'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@shared-ui/components/ui/tooltip'
 import { useI18n } from 'vue-i18n'
+import { priorityLabel } from '@main/utils/conversation-labels'
 
 const PRIORITY_MARKERS = {
   low: { level: 1, class: 'text-muted-foreground' },
@@ -48,5 +49,7 @@ const priorityName = computed(() => (props.priority || '').trim())
 
 const marker = computed(() => PRIORITY_MARKERS[priorityName.value.toLowerCase()] || UNKNOWN_MARKER)
 
-const priorityLabel = computed(() => `${t('globals.terms.priority', 1)}: ${priorityName.value}`)
+const displayName = computed(() => priorityLabel(priorityName.value))
+
+const ariaLabel = computed(() => `${t('globals.terms.priority', 1)}: ${displayName.value}`)
 </script>

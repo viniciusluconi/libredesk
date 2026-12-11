@@ -38,6 +38,26 @@
           :available-languages="availableLanguages"
         />
       </div>
+      <div v-else-if="selectedChannel === 'whatsapp' && !whatsappMethod" class="space-y-4">
+        <h3 class="ui-heading">{{ $t('admin.inbox.whatsapp.embeddedSignup.methodTitle') }}</h3>
+        <FormGrid>
+          <MenuCard
+            :onClick="() => (whatsappMethod = 'meta')"
+            :title="$t('admin.inbox.whatsapp.embeddedSignup.methodMeta')"
+            :subTitle="$t('admin.inbox.whatsapp.embeddedSignup.methodMetaDescription')"
+            :icon="QrCode"
+          />
+          <MenuCard
+            :onClick="() => (whatsappMethod = 'manual')"
+            :title="$t('admin.inbox.whatsapp.embeddedSignup.methodManual')"
+            :subTitle="$t('admin.inbox.whatsapp.embeddedSignup.methodManualDescription')"
+            :icon="KeyRound"
+          />
+        </FormGrid>
+      </div>
+      <div v-else-if="selectedChannel === 'whatsapp' && whatsappMethod === 'meta'">
+        <WhatsAppEmbeddedSignup @connected="onWhatsAppConnected" />
+      </div>
       <div v-else-if="selectedChannel === 'whatsapp'">
         <WhatsAppInboxForm
           :initial-values="{}"
@@ -55,13 +75,14 @@ import { ref, onMounted } from 'vue'
 import { Button } from '@shared-ui/components/ui/button'
 import { useRouter } from 'vue-router'
 import { CustomBreadcrumb } from '@shared-ui/components/ui/breadcrumb/index.js'
-import { Mail, MessageCircle } from 'lucide-vue-next'
+import { Mail, MessageCircle, QrCode, KeyRound } from 'lucide-vue-next'
 import WhatsAppIcon from '@main/components/icons/WhatsAppIcon.vue'
 import MenuCard from '@main/components/layout/MenuCard.vue'
 import FormGrid from '@shared-ui/components/FormGrid.vue'
 import EmailInboxForm from '@/features/admin/inbox/EmailInboxForm.vue'
 import LivechatInboxForm from '@/features/admin/inbox/LivechatInboxForm.vue'
 import WhatsAppInboxForm from '@/features/admin/inbox/WhatsAppInboxForm.vue'
+import WhatsAppEmbeddedSignup from '@/features/admin/inbox/WhatsAppEmbeddedSignup.vue'
 import api from '@/api'
 import { EMITTER_EVENTS } from '@/constants/emitterEvents.js'
 import { useEmitter } from '@/composables/useEmitter'
@@ -74,6 +95,8 @@ const isLoading = ref(false)
 const availableLanguages = ref([])
 const currentStep = ref(1)
 const selectedChannel = ref(null)
+// WhatsApp connection method: 'meta' (Embedded Signup with QR code) or 'manual'.
+const whatsappMethod = ref(null)
 const router = useRouter()
 const breadcrumbLinks = [
   { path: 'inbox-list', label: t('globals.terms.inbox', 2) },
@@ -129,8 +152,16 @@ onMounted(async () => {
 })
 
 const goBack = () => {
+  if (selectedChannel.value === 'whatsapp' && whatsappMethod.value) {
+    whatsappMethod.value = null
+    return
+  }
   currentStep.value = 1
   selectedChannel.value = null
+}
+
+const onWhatsAppConnected = () => {
+  router.push({ name: 'inbox-list' })
 }
 
 const submitForm = (values) => {

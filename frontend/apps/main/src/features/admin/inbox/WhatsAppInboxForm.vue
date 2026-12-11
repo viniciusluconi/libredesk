@@ -108,7 +108,7 @@
             <FormControl>
               <ComboBox
                 v-bind="componentField"
-                :items="WHATSAPP_TEMPLATE_LANGUAGES"
+                :items="templateLanguages"
                 :placeholder="$t('globals.terms.search')"
               />
             </FormControl>
@@ -245,7 +245,7 @@ import {
 import { Input } from '@shared-ui/components/ui/input/index.js'
 import { Label } from '@shared-ui/components/ui/label'
 import ComboBox from '@shared-ui/components/ui/combobox/ComboBox.vue'
-import { WHATSAPP_TEMPLATE_LANGUAGES } from '@main/features/admin/whatsapp/whatsappLanguages.js'
+import { whatsappTemplateLanguages } from '@main/features/admin/whatsapp/whatsappLanguages.js'
 import { Textarea } from '@shared-ui/components/ui/textarea/index.js'
 import SwitchField from '@shared-ui/components/SwitchField.vue'
 import { Button } from '@shared-ui/components/ui/button/index.js'
@@ -276,7 +276,8 @@ const props = defineProps({
   }
 })
 
-const { t } = useI18n()
+const { t, locale } = useI18n()
+const templateLanguages = computed(() => whatsappTemplateLanguages(locale.value))
 
 const webhookURL = computed(() => props.initialValues?.webhook_url || '')
 

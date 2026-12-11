@@ -146,6 +146,8 @@ func processWhatsAppPayload(ctx context.Context, app *App, inboxID int, payload 
 		}
 	}
 
+	errs = append(errs, processWhatsAppBusinessAppEvents(ctx, app, inboxID, payload)...)
+
 	templateUpdates := payload.ExtractTemplateStatusUpdates()
 	if app.whatsappTemplate != nil && len(templateUpdates) > 0 {
 		wabaInboxes, err := whatsAppInboxIDsByWABA(app)

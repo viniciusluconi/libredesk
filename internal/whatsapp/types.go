@@ -139,6 +139,42 @@ type ParsedMessage struct {
 	ContextID     string
 	SystemType    string
 	SystemNewWAID string
+
+	// Set for copies of messages from the WhatsApp Business app (coexistence):
+	// echoes of what the business sent from the app, and the chat history sync.
+	Source        string // MessageSourceEcho or MessageSourceHistory, empty for live inbound messages.
+	Outgoing      bool   // Sent by the business. From is then the contact's number.
+	ContactUserID string // The contact's WhatsApp user ID (BSUID), when Meta sends one.
+	EditOfID      string // An edit's original message ID.
+	RevokeOfID    string // A revoke's original message ID.
+}
+
+const (
+	MessageSourceEcho    = "echo"
+	MessageSourceHistory = "history"
+)
+
+// ParsedContactSync is a contact added, edited or removed in the WhatsApp Business app.
+type ParsedContactSync struct {
+	PhoneNumberID string
+	Phone         string
+	FullName      string
+	FirstName     string
+	UserID        string
+	Action        string // "add" (added or edited) or "remove".
+}
+
+// ParsedHistoryError is a history sync failure, e.g. the business turned history sharing off.
+type ParsedHistoryError struct {
+	PhoneNumberID string
+	Code          int
+	Title         string
+}
+
+// ParsedAccountUpdate is an account lifecycle event, e.g. PARTNER_REMOVED.
+type ParsedAccountUpdate struct {
+	WABAID string
+	Event  string
 }
 
 type ParsedStatus struct {

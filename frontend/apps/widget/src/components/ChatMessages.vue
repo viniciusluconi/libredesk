@@ -9,7 +9,11 @@
       ref="messagesContainer"
       @scroll="handleScroll"
     >
-      <div ref="contentEl" class="p-4 flex flex-col gap-4">
+      <div
+        ref="contentEl"
+        class="p-4 flex flex-col gap-4"
+        :style="chatStore.quickRepliesHeight ? { paddingBottom: `${chatStore.quickRepliesHeight + 16}px` } : null"
+      >
         <!-- Chat Intro -->
         <ChatIntro v-if="!props.showPreChatForm" :introText="config.chat_introduction" />
 
@@ -168,6 +172,7 @@
     <!-- Sticky scroll to bottom button -->
     <ScrollToBottomButton
       :is-at-bottom="!hasUserScrolled"
+      :bottom-offset="chatStore.quickRepliesHeight"
       :unread-count="unreadMessages"
       @scroll-to-bottom="handleScrollToBottom"
     />
@@ -175,7 +180,7 @@
 </template>
 
 <script setup>
-import { ref, computed, nextTick, watch } from 'vue'
+import { ref, computed, nextTick, watch, onBeforeUnmount } from 'vue'
 import { useDocumentVisibility, useDebounceFn } from '@vueuse/core'
 import { useWidgetStore } from '@widget/store/widget.js'
 import { useChatStore } from '@widget/store/chat.js'
@@ -233,6 +238,10 @@ const { hasUserScrolled, scrollToBottom, scrollToOffset, handleScroll } = useSti
 )
 
 const config = computed(() => widgetStore.config)
+
+// The composer fades the floating quick reply chips while the visitor reads older messages.
+watch(hasUserScrolled, (scrolled) => (chatStore.messagesScrolledUp = scrolled), { immediate: true })
+onBeforeUnmount(() => (chatStore.messagesScrolledUp = false))
 const isTyping = computed(() => chatStore.isTyping)
 const isLoadingConversation = computed(() => chatStore.isLoadingConversation)
 const GROUP_WINDOW_MS = 60_000
