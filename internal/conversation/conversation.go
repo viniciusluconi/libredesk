@@ -438,6 +438,11 @@ type queries struct {
 // CreateConversation creates a new conversation. If maxConversations > 0, the insert is
 // atomically rejected when the contact already has >= maxConversations in the given window.
 func (c *Manager) CreateConversation(contactID, inboxID int, lastMessage string, lastMessageAt time.Time, subject string, appendRefNumToSubject bool, meta, customAttributes map[string]any, maxConversations int, rateLimitWindow time.Duration) (int, string, error) {
+	return c.createConversation(contactID, inboxID, lastMessage, lastMessageAt, subject, appendRefNumToSubject, meta, customAttributes, maxConversations, rateLimitWindow, true)
+}
+
+// createConversation inserts a conversation and, when broadcast is set, pushes it to connected agents.
+func (c *Manager) createConversation(contactID, inboxID int, lastMessage string, lastMessageAt time.Time, subject string, appendRefNumToSubject bool, meta, customAttributes map[string]any, maxConversations int, rateLimitWindow time.Duration, broadcast bool) (int, string, error) {
 	var (
 		id     int
 		uuid   string
@@ -473,6 +478,9 @@ func (c *Manager) CreateConversation(contactID, inboxID int, lastMessage string,
 		}
 		c.lo.Error("error inserting new conversation into the DB", "error", err)
 		return 0, "", err
+	}
+	if !broadcast {
+		return id, uuid, nil
 	}
 	if item, err := c.GetConversationListItem(uuid); err == nil {
 		c.BroadcastNewConversation(&item)

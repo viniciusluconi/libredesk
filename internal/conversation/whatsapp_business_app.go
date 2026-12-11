@@ -28,7 +28,8 @@ func (m *Manager) LatestConversationForContact(contactID, inboxID int) (int, str
 
 // WhatsAppHistoryConversation returns the conversation that receives a contact's
 // imported history: their latest conversation in the inbox, or a new one that is
-// marked resolved so old chats stay out of the agents' queue.
+// marked resolved so old chats stay out of the agents' queue. A new one is not
+// broadcast, so agents never see it open.
 func (m *Manager) WhatsAppHistoryConversation(contactID, inboxID int) (int, string, error) {
 	id, uuid, err := m.LatestConversationForContact(contactID, inboxID)
 	if err == nil {
@@ -37,8 +38,8 @@ func (m *Manager) WhatsAppHistoryConversation(contactID, inboxID int) (int, stri
 	if !errors.Is(err, sql.ErrNoRows) {
 		return 0, "", fmt.Errorf("looking up conversation: %w", err)
 	}
-	id, uuid, err = m.CreateConversation(contactID, inboxID, "", time.Now(), "", false,
-		map[string]any{"whatsapp_history_import": true}, nil, 0, 0)
+	id, uuid, err = m.createConversation(contactID, inboxID, "", time.Now(), "", false,
+		map[string]any{"whatsapp_history_import": true}, nil, 0, 0, false)
 	if err != nil {
 		return 0, "", fmt.Errorf("creating conversation: %w", err)
 	}
@@ -62,7 +63,8 @@ func (m *Manager) InsertWhatsAppCopy(msg *models.Message) error {
 
 // ImportWhatsAppMessage stores a history message with its original time. It runs
 // no hooks, webhooks or broadcasts, and only moves the conversation's last message
-// forward, so chunks arriving out of order keep the newest one.
+// and, for customer messages, its last inbound time forward, so chunks arriving
+// out of order keep the newest one.
 func (m *Manager) ImportWhatsAppMessage(msg *models.Message, at time.Time) error {
 	if at.IsZero() {
 		at = time.Now()
@@ -94,6 +96,13 @@ func (m *Manager) ImportWhatsAppMessage(msg *models.Message, at time.Time) error
 		WHERE id = $1 AND (last_message_at IS NULL OR last_message_at < $5)`,
 		msg.ConversationID, preview, msg.SenderType, msg.SenderID, at); err != nil {
 		return fmt.Errorf("updating conversation last message: %w", err)
+	}
+	// A customer's message opens the 24h reply window from its original time.
+	if msg.Type == models.MessageIncoming {
+		if _, err := tx.Exec(`UPDATE conversations SET last_inbound_at = GREATEST(last_inbound_at, $2) WHERE id = $1`,
+			msg.ConversationID, at); err != nil {
+			return fmt.Errorf("updating conversation last inbound time: %w", err)
+		}
 	}
 
 	if err := tx.Commit(); err != nil {
