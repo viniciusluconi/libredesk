@@ -477,7 +477,7 @@
       @click="open = !open"
     >
       <svg
-        v-if="open || !launcherHasCustomLogo"
+        v-if="open"
         width="24"
         height="24"
         viewBox="0 0 24 24"
@@ -596,11 +596,6 @@ const parsedIntroduction = computed(() =>
 )
 
 const launcherLogo = computed(() => props.config.launcher?.logo_url || DEFAULT_LAUNCHER_LOGO)
-// Without a custom launcher logo the launcher shows the chevron SVG, as the widget does.
-const launcherHasCustomLogo = computed(() => {
-  const url = props.config.launcher?.logo_url || ''
-  return Boolean(url) && !url.endsWith(DEFAULT_LAUNCHER_LOGO)
-})
 
 const replyExpectation = computed(() =>
   props.config.show_office_hours_in_chat ? props.config.chat_reply_expectation_message : ''
@@ -757,9 +752,19 @@ const launcherIconScale = computed(
   () => Number(props.config.launcher?.icon_scale) || DEFAULT_LAUNCHER_ICON_SCALE
 )
 const launcherIconFull = computed(() => launcherIconScale.value >= 100)
+// The bundled Libredesk logo is drawn in a single colour: white in light mode, black in dark mode.
+const usesDefaultLauncherLogo = computed(() => {
+  const url = props.config.launcher?.logo_url || ''
+  return !url || url.endsWith(DEFAULT_LAUNCHER_LOGO)
+})
 const launcherIconStyle = computed(() => ({
   width: launcherIconScale.value + '%',
-  height: launcherIconScale.value + '%'
+  height: launcherIconScale.value + '%',
+  filter: usesDefaultLauncherLogo.value
+    ? isDark.value
+      ? 'brightness(0)'
+      : 'brightness(0) invert(1)'
+    : 'none'
 }))
 
 const launcherColor = computed(() => {
@@ -768,7 +773,10 @@ const launcherColor = computed(() => {
   const primary = props.config.colors?.primary
   return HEX_COLOR.test(primary) ? primary : '#000000'
 })
-const launcherIconColor = computed(() => `hsl(${getContrastingHSL(launcherColor.value)})`)
+const launcherIconColor = computed(() => {
+  if (usesDefaultLauncherLogo.value) return isDark.value ? '#000000' : '#ffffff'
+  return `hsl(${getContrastingHSL(launcherColor.value)})`
+})
 const campaignStyle = computed(() => ({
   bottom: windowBottom.value + 'px',
   [onLeft.value ? 'left' : 'right']: clampedSide.value + 'px',

@@ -10,7 +10,6 @@
     }
     window.__libredeskWidgetLoaded = true;
     const DEFAULT_LAUNCHER_LOGO_PATH = '/static/public/launcher-logo.png';
-    const LAUNCHER_CHEVRON_PATH = 'M18.601 8.39897C18.269 8.06702 17.7309 8.06702 17.3989 8.39897L12 13.7979L6.60099 8.39897C6.26904 8.06702 5.73086 8.06702 5.39891 8.39897C5.06696 8.73091 5.06696 9.2691 5.39891 9.60105L11.3989 15.601C11.7309 15.933 12.269 15.933 12.601 15.601L18.601 9.60105C18.9329 9.2691 18.9329 8.73091 18.601 8.39897Z';
 
     class Libredesk {
         constructor(config = {}) {
@@ -229,6 +228,8 @@
         }
 
         createElements () {
+            const branding = this.branding();
+
             this.toggleButton = document.createElement('button');
             this.toggleButton.type = 'button';
             this.toggleButton.style.cssText = `
@@ -262,13 +263,26 @@
 
             const iconTransition = `opacity ${this.OPEN_MS}ms ${this.EASE_OUT}, transform ${this.OPEN_MS}ms ${this.EASE_OUT}`;
 
-            this.defaultIcon = document.createElement('div');
+            this.defaultIcon = document.createElement('img');
+            this.defaultIcon.alt = '';
+            this.defaultIcon.src = branding.launcher?.logo_url || (this.config.baseURL + DEFAULT_LAUNCHER_LOGO_PATH);
             this.defaultIcon.style.transition = iconTransition;
-            this.renderLauncherLogo();
+            this.styleLauncherIcon();
             this.iconContainer.appendChild(this.defaultIcon);
 
             this.arrowIcon = document.createElement('div');
-            this.arrowIcon.appendChild(this.launcherChevron());
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('width', '24');
+            svg.setAttribute('height', '24');
+            svg.setAttribute('viewBox', '0 0 24 24');
+            svg.setAttribute('fill', 'none');
+            const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+            path.setAttribute('fill-rule', 'evenodd');
+            path.setAttribute('clip-rule', 'evenodd');
+            path.setAttribute('d', 'M18.601 8.39897C18.269 8.06702 17.7309 8.06702 17.3989 8.39897L12 13.7979L6.60099 8.39897C6.26904 8.06702 5.73086 8.06702 5.39891 8.39897C5.06696 8.73091 5.06696 9.2691 5.39891 9.60105L11.3989 15.601C11.7309 15.933 12.269 15.933 12.601 15.601L18.601 9.60105C18.9329 9.2691 18.9329 8.73091 18.601 8.39897Z');
+            path.setAttribute('fill', this.launcherIconColor());
+            svg.appendChild(path);
+            this.arrowIcon.appendChild(svg);
             this.arrowIcon.style.cssText = `
                 position: absolute;
                 inset: 0;
@@ -357,73 +371,44 @@
             return this.widgetSettings?.launcher?.icon_scale || this.DEFAULT_LAUNCHER_ICON_SCALE;
         }
 
-        launcherChevron () {
-            const ns = 'http://www.w3.org/2000/svg';
-            const svg = document.createElementNS(ns, 'svg');
-            svg.setAttribute('width', '24');
-            svg.setAttribute('height', '24');
-            svg.setAttribute('viewBox', '0 0 24 24');
-            svg.setAttribute('fill', 'none');
-            const path = document.createElementNS(ns, 'path');
-            path.setAttribute('fill-rule', 'evenodd');
-            path.setAttribute('clip-rule', 'evenodd');
-            path.setAttribute('d', LAUNCHER_CHEVRON_PATH);
-            path.setAttribute('fill', this.contrastColor(this.launcherColor()));
-            svg.appendChild(path);
-            return svg;
-        }
-
-        // Without a custom launcher logo (empty, or pointing at the bundled default PNG), the
-        // launcher shows the chevron SVG in the launcher's contrast colour.
-        renderLauncherLogo () {
-            if (!this.defaultIcon) return;
-            const logoUrl = this.branding().launcher?.logo_url || '';
-            const useChevron = !logoUrl || logoUrl.endsWith(DEFAULT_LAUNCHER_LOGO_PATH);
-            this.defaultIcon.replaceChildren();
-            if (useChevron) {
-                this.defaultIcon.appendChild(this.launcherChevron());
-            } else {
-                const img = document.createElement('img');
-                img.alt = '';
-                img.src = logoUrl;
-                img.style.cssText = 'width: 100%; height: 100%; display: block;';
-                this.defaultIcon.appendChild(img);
-            }
-            this.launcherUsesChevron = useChevron;
-            this.styleLauncherIcon();
-        }
-
         styleLauncherIcon () {
             if (!this.defaultIcon) return;
-            const style = this.defaultIcon.style;
-            style.display = 'flex';
-            style.justifyContent = 'center';
-            style.alignItems = 'center';
-            if (this.launcherUsesChevron) {
-                style.width = '100%';
-                style.height = '100%';
-                style.borderRadius = '0';
-                style.overflow = 'visible';
-                return;
-            }
             const scale = this.launcherIconScale();
             const full = scale >= 100;
+            const style = this.defaultIcon.style;
             style.width = `${scale}%`;
             style.height = `${scale}%`;
             style.borderRadius = full ? '50%' : '0';
-            style.overflow = 'hidden';
-            const img = this.defaultIcon.querySelector('img');
-            if (img) img.style.objectFit = full ? 'cover' : 'contain';
+            style.objectFit = full ? 'cover' : 'contain';
+            // The bundled Libredesk logo is drawn in a single colour: white in light mode, black in dark mode.
+            style.filter = this.usesDefaultLauncherLogo()
+                ? (this.isDarkTheme() ? 'brightness(0)' : 'brightness(0) invert(1)')
+                : 'none';
+        }
+
+        // An empty launcher logo, or one pointing at the bundled launcher-logo.png, means the default logo.
+        usesDefaultLauncherLogo () {
+            const logoUrl = this.branding().launcher?.logo_url || '';
+            return !logoUrl || logoUrl.endsWith(DEFAULT_LAUNCHER_LOGO_PATH);
+        }
+
+        // Icon colour on the launcher: follows the light/dark mode with the default logo, else contrasts with the launcher.
+        launcherIconColor () {
+            if (this.usesDefaultLauncherLogo()) return this.isDarkTheme() ? '#000000' : '#ffffff';
+            return this.contrastColor(this.launcherColor());
         }
 
         prefersDark () {
             return Boolean(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
         }
 
+        isDarkTheme () {
+            const theme = this.widgetSettings?.theme;
+            return theme === 'dark' || (theme === 'system' && this.prefersDark());
+        }
+
         branding () {
-            const theme = this.widgetSettings.theme;
-            const isDark = theme === 'dark' || (theme === 'system' && this.prefersDark());
-            return this.widgetSettings.branding?.[isDark ? 'dark' : 'light'] || {};
+            return this.widgetSettings?.branding?.[this.isDarkTheme() ? 'dark' : 'light'] || {};
         }
 
         launcherColor () {
@@ -433,10 +418,12 @@
 
         applyLauncherTheme () {
             if (!this.toggleButton) return;
+            const branding = this.branding();
             this.toggleButton.style.backgroundColor = this.launcherColor();
-            this.renderLauncherLogo();
+            this.defaultIcon.src = branding.launcher?.logo_url || (this.config.baseURL + DEFAULT_LAUNCHER_LOGO_PATH);
+            this.styleLauncherIcon();
             const path = this.arrowIcon.querySelector('path');
-            if (path) path.setAttribute('fill', this.contrastColor(this.launcherColor()));
+            if (path) path.setAttribute('fill', this.launcherIconColor());
         }
 
         watchColorScheme () {
