@@ -477,7 +477,7 @@
       @click="open = !open"
     >
       <svg
-        v-if="open"
+        v-if="open || !launcherHasCustomLogo"
         width="24"
         height="24"
         viewBox="0 0 24 24"
@@ -596,6 +596,11 @@ const parsedIntroduction = computed(() =>
 )
 
 const launcherLogo = computed(() => props.config.launcher?.logo_url || DEFAULT_LAUNCHER_LOGO)
+// Without a custom launcher logo the launcher shows the chevron SVG, as the widget does.
+const launcherHasCustomLogo = computed(() => {
+  const url = props.config.launcher?.logo_url || ''
+  return Boolean(url) && !url.endsWith(DEFAULT_LAUNCHER_LOGO)
+})
 
 const replyExpectation = computed(() =>
   props.config.show_office_hours_in_chat ? props.config.chat_reply_expectation_message : ''
